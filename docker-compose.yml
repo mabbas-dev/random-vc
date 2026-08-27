@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aether
+      POSTGRES_PASSWORD: aether
+      POSTGRES_DB: aether
+    ports:
+      - "5432:5432"
+    volumes:
+      - aether_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aether -d aether"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  turn:
+    image: coturn/coturn:latest
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "49160-49180:49160-49180/udp"
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--lt-cred-mech"
+      - "--fingerprint"
+      - "--no-cli"
+      - "--no-tls"
+      - "--no-dtls"
+      - "--realm=aether.local"
+      - "--user=aether:aetherturn"
+      - "--listening-port=3478"
+      - "--min-port=49160"
+      - "--max-port=49180"
+      - "--external-ip=${TURN_EXTERNAL_IP:-192.168.18.184}"
+
+volumes:
+  aether_pgdata:
